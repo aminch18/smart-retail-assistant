@@ -1,0 +1,6 @@
+@SmartRetail.Agentic.Api_HostAddress = http://localhost:5277
+
+GET {{SmartRetail.Agentic.Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
