@@ -1,5 +1,7 @@
 using System.ComponentModel;
+using Microsoft.Extensions.Logging;
 using Microsoft.SemanticKernel;
+using SmartRetail.Agentic.Application.Agents;
 using SmartRetail.Agentic.Domain.Models;
 
 namespace SmartRetail.Agentic.Application.Plugins;
@@ -9,6 +11,15 @@ namespace SmartRetail.Agentic.Application.Plugins;
 /// </summary>
 public class UserProfilePlugin
 {
+    private readonly IToolCallTracker _toolCallTracker;
+    private readonly ILogger<UserProfilePlugin> _logger;
+
+    public UserProfilePlugin(IToolCallTracker toolCallTracker, ILogger<UserProfilePlugin> logger)
+    {
+        _toolCallTracker = toolCallTracker;
+        _logger = logger;
+    }
+
     /// <summary>
     /// Get user profile with preferences and segments.
     /// </summary>
@@ -19,6 +30,9 @@ public class UserProfilePlugin
     public Task<string> GetUserProfileAsync(
         [Description("The unique identifier for the user")] string userId)
     {
+        _toolCallTracker.Record("GetUserProfile");
+        _logger.LogInformation("Tool call: GetUserProfile for user {UserId}", userId);
+
         // Generate fake user profile data
         var profile = new UserProfile
         {

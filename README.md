@@ -1,6 +1,6 @@
 # SmartRetail.Agentic
 
-A generic agentic backend for retail/loyalty/customer intelligence use cases, demonstrating agent-based reasoning, tool calling, and memory (RAG) using **self-hosted LLMs**. Built with .NET 8, Microsoft Semantic Kernel, Ollama, and ChromaDB.
+A generic agentic backend for retail/loyalty/customer intelligence use cases, demonstrating agent-based reasoning, tool calling, and memory (RAG) using **self-hosted LLMs**. Built with .NET 8, Microsoft Semantic Kernel, Ollama (OpenAI-compatible endpoint), and ChromaDB.
 - [Docker Desktop](https://www.docker.com/products/docker-desktop/)
 - ~8GB RAM recommended for running Ollama with llama3
 
@@ -18,7 +18,7 @@ A generic agentic backend for retail/loyalty/customer intelligence use cases, de
 ┌─────────▼─────────────────▼─────────────────────▼───────────────┐
 │                    Application Layer                             │
 │  ┌─────────────────────────────────────────────────────────┐    │
-│  │                    AgentService                          │    │
+│  │                   SmartRetailAgent                      │    │
 │  │  ┌─────────────┐ ┌─────────────┐ ┌─────────────────┐    │    │
 │  │  │ UserProfile │ │  Rewards    │ │    Activity     │    │    │
 │  │  │   Plugin    │ │  Plugin     │ │    Plugin       │    │    │
@@ -30,7 +30,7 @@ A generic agentic backend for retail/loyalty/customer intelligence use cases, de
 │                   Infrastructure Layer                           │
 │  ┌─────────────────────┐     ┌──────────────────────────────┐   │
 │  │   Semantic Kernel   │     │      ChromaMemoryService     │   │
-│  │   + Ollama Chat     │     │   + OllamaEmbeddingService   │   │
+│  │   + Ollama Chat     │     │ + SemanticKernelEmbeddingSvc │   │
 │  └──────────┬──────────┘     └──────────────┬───────────────┘   │
 └─────────────┼──────────────────────────────┼────────────────────┘
               │                              │
@@ -97,9 +97,9 @@ curl http://localhost:8000/api/v1/heartbeat
 dotnet run --project src/SmartRetail.Agentic.Api
 ```
 
-The API will start on `http://localhost:5000` (or check console output for actual port).
+The API will start on `http://localhost:5080` (or check console output for actual port).
 
-Swagger UI available at: `http://localhost:5000/swagger`
+Swagger UI available at: `http://localhost:5080/swagger`
 
 ## 📡 API Endpoints
 
@@ -176,22 +176,22 @@ Query the user's stored memory for relevant context.
 
 ```bash
 # Ask about rewards
-curl -X POST http://localhost:5000/chat \
+curl -X POST http://localhost:5080/chat \
   -H "Content-Type: application/json" \
   -d '{"message": "What are my rewards points?", "userId": "user123"}'
 
 # Ask about profile
-curl -X POST http://localhost:5000/chat \
+curl -X POST http://localhost:5080/chat \
   -H "Content-Type: application/json" \
   -d '{"message": "Tell me about my membership and preferences", "userId": "user456"}'
 
 # Ask about recent activity
-curl -X POST http://localhost:5000/chat \
+curl -X POST http://localhost:5080/chat \
   -H "Content-Type: application/json" \
   -d '{"message": "Show me my recent purchases", "userId": "user123"}'
 
 # Complex query (agent will use multiple tools)
-curl -X POST http://localhost:5000/chat \
+curl -X POST http://localhost:5080/chat \
   -H "Content-Type: application/json" \
   -d '{"message": "Give me a summary of my account status, rewards, and what I have been buying lately", "userId": "user123"}'
 ```
@@ -205,7 +205,7 @@ $body = @{
     userId = "user123"
 } | ConvertTo-Json
 
-Invoke-RestMethod -Method Post -Uri "http://localhost:5000/chat" `
+Invoke-RestMethod -Method Post -Uri "http://localhost:5080/chat" `
     -ContentType "application/json" -Body $body
 
 # Memory ingest
@@ -214,7 +214,7 @@ $ingestBody = @{
     text = "Customer prefers premium brands and shops frequently on mobile app."
 } | ConvertTo-Json
 
-Invoke-RestMethod -Method Post -Uri "http://localhost:5000/memory/ingest" `
+Invoke-RestMethod -Method Post -Uri "http://localhost:5080/memory/ingest" `
     -ContentType "application/json" -Body $ingestBody
 
 # Memory query
@@ -223,7 +223,7 @@ $queryBody = @{
     query = "shopping preferences"
 } | ConvertTo-Json
 
-Invoke-RestMethod -Method Post -Uri "http://localhost:5000/memory/query" `
+Invoke-RestMethod -Method Post -Uri "http://localhost:5080/memory/query" `
     -ContentType "application/json" -Body $queryBody
 ```
 
@@ -276,8 +276,8 @@ SmartRetail.Agentic/
 │   │   │   ├── UserProfilePlugin.cs
 │   │   │   ├── RewardsPlugin.cs
 │   │   │   └── ActivityPlugin.cs
-│   │   └── Services/
-│   │       └── AgentService.cs            # Main agent orchestration
+│   │   └── Agents/
+│   │       └── SmartRetailAgent.cs        # Main agent orchestration
 │   │
 │   ├── SmartRetail.Agentic.Domain/        # Domain models & interfaces
 │   │   ├── Models/
@@ -295,7 +295,7 @@ SmartRetail.Agentic/
 │       │   ├── ChromaSettings.cs
 │       │   └── MemorySettings.cs
 │       ├── Services/
-│       │   ├── OllamaEmbeddingService.cs
+│       │   ├── SemanticKernelEmbeddingService.cs
 │       │   └── ChromaMemoryService.cs
 │       └── DependencyInjection.cs
 │

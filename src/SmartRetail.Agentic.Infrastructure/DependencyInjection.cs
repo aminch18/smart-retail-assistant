@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using SmartRetail.Agentic.Application.Services;
+using Microsoft.SemanticKernel;
+using SmartRetail.Agentic.Application.Agents;
 using SmartRetail.Agentic.Domain.Interfaces;
 using SmartRetail.Agentic.Infrastructure.Configuration;
 using SmartRetail.Agentic.Infrastructure.Services;
@@ -24,12 +25,25 @@ public static class DependencyInjection
         services.Configure<ChromaSettings>(configuration.GetSection(ChromaSettings.SectionName));
         services.Configure<MemorySettings>(configuration.GetSection(MemorySettings.SectionName));
 
+        // Register Semantic Kernel services
+        var ollamaSettings = configuration.GetSection(OllamaSettings.SectionName).Get<OllamaSettings>() ?? new OllamaSettings();
+        services.AddOpenAITextEmbeddingGeneration(
+            modelId: ollamaSettings.EmbeddingModel,
+            endpoint: new Uri(ollamaSettings.Endpoint),
+            apiKey: ollamaSettings.ApiKey);
+
         // Register HTTP clients
-        services.AddHttpClient<IEmbeddingService, OllamaEmbeddingService>();
-        services.AddHttpClient<IMemoryService, ChromaMemoryService>();
-        
-        // Register AgentService with its own HttpClient
-        services.AddHttpClient<IAgentService, AgentService>();
+        services.AddHttpClient<IMemoryService, ChromaMemoryService>(client =>
+        {
+            client.Timeout = TimeSpan.FromSeconds(15);
+        });
+
+        // Register agent and kernel provider
+        services.AddSingleton<IKernelProvider, KernelProvider>();
+        services.AddTransient<IAgentService, SmartRetailAgent>();
+
+        // Register embedding service
+        services.AddScoped<IEmbeddingService, SemanticKernelEmbeddingService>();
 
         return services;
     }

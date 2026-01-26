@@ -1,5 +1,7 @@
 using System.ComponentModel;
+using Microsoft.Extensions.Logging;
 using Microsoft.SemanticKernel;
+using SmartRetail.Agentic.Application.Agents;
 using SmartRetail.Agentic.Domain.Models;
 
 namespace SmartRetail.Agentic.Application.Plugins;
@@ -9,6 +11,15 @@ namespace SmartRetail.Agentic.Application.Plugins;
 /// </summary>
 public class ActivityPlugin
 {
+    private readonly IToolCallTracker _toolCallTracker;
+    private readonly ILogger<ActivityPlugin> _logger;
+
+    public ActivityPlugin(IToolCallTracker toolCallTracker, ILogger<ActivityPlugin> logger)
+    {
+        _toolCallTracker = toolCallTracker;
+        _logger = logger;
+    }
+
     /// <summary>
     /// Get recent activity for a user.
     /// </summary>
@@ -19,6 +30,9 @@ public class ActivityPlugin
     public Task<string> GetRecentActivityAsync(
         [Description("The unique identifier for the user")] string userId)
     {
+        _toolCallTracker.Record("GetRecentActivity");
+        _logger.LogInformation("Tool call: GetRecentActivity for user {UserId}", userId);
+
         // Generate fake activity data
         var activities = GenerateFakeActivities(userId);
         

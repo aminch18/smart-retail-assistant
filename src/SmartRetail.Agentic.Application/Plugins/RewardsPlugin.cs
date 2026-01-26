@@ -1,5 +1,7 @@
 using System.ComponentModel;
+using Microsoft.Extensions.Logging;
 using Microsoft.SemanticKernel;
+using SmartRetail.Agentic.Application.Agents;
 using SmartRetail.Agentic.Domain.Models;
 
 namespace SmartRetail.Agentic.Application.Plugins;
@@ -9,6 +11,15 @@ namespace SmartRetail.Agentic.Application.Plugins;
 /// </summary>
 public class RewardsPlugin
 {
+    private readonly IToolCallTracker _toolCallTracker;
+    private readonly ILogger<RewardsPlugin> _logger;
+
+    public RewardsPlugin(IToolCallTracker toolCallTracker, ILogger<RewardsPlugin> logger)
+    {
+        _toolCallTracker = toolCallTracker;
+        _logger = logger;
+    }
+
     /// <summary>
     /// Get rewards balance for a user.
     /// </summary>
@@ -19,6 +30,9 @@ public class RewardsPlugin
     public Task<string> GetRewardsBalanceAsync(
         [Description("The unique identifier for the user")] string userId)
     {
+        _toolCallTracker.Record("GetRewardsBalance");
+        _logger.LogInformation("Tool call: GetRewardsBalance for user {UserId}", userId);
+
         // Generate fake rewards data based on userId for consistency
         var hashCode = Math.Abs(userId.GetHashCode());
         var points = (hashCode % 10000) + 500;
